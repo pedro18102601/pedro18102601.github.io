@@ -71,10 +71,10 @@ Shell metacharacters are not interchangeable, and this is the first lab that for
 | Metacharacter | Behaviour |
 | --- | --- |
 | `;` | Chains commands sequentially (runs both) |
-| `\|` | Pipes stdout of the first into stdin of the second |
+| `&#124;` | Pipes stdout of the first into stdin of the second |
 | `&` | Runs the preceding command in the background |
 | `&&` | Runs the second only if the first succeeds |
-| `\|\|` | Runs the second only if the first fails |
+| `&#124;&#124;` | Runs the second only if the first fails |
 
 The pipe worked here only because `whoami` disregards its standard input, a command that reads stdin (such as `cat` or `grep`) would behave differently. Arbitrary command execution on the host allows an attacker to read files, enumerate the system, move laterally, or fully compromise the server.
 
