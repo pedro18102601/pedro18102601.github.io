@@ -16,3 +16,4 @@ Technical notes and write-ups from cybersecurity labs.
 - [Access Control](/write-ups/portswigger/access-control)
 - [Sql Injection](/write-ups/portswigger/sql-injection)
 - [OS Command Injection](/write-ups/portswigger/os-command-injection)
+- [XSS - Cross Site Scripting](/write-ups/portswigger/cross-site-scripting)
