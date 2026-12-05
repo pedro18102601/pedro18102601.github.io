@@ -17,3 +17,5 @@ Technical notes and write-ups from cybersecurity labs.
 - [Sql Injection](/write-ups/portswigger/sql-injection)
 - [OS Command Injection](/write-ups/portswigger/os-command-injection)
 - [XSS - Cross Site Scripting](/write-ups/portswigger/cross-site-scripting)
+- [CSWSH - Cross Site WebSocket Hijacking](/write-ups/portswigger/websockets)
+- [CSRF - Cross Site Request Forgery](/write-ups/portswigger/cross-site-request-forgery)
