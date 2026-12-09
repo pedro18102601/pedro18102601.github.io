@@ -113,7 +113,7 @@ The server returned 302 and changed the email, confirming it does not validate t
 
 ## Finding
 
-The application only validates the token when the method is POST; on GET it never looks for the `csrf` field. Switching POST to GET does not *bypass* the check, it *skips* it entirely.
+The application only validates the token when the method is POST. On GET it never looks for the `csrf` field. Switching POST to GET does not *bypass* the check, it *skips* it entirely.
 
 ## Impact
 
@@ -178,11 +178,11 @@ Tested it against the `carlos` account and the email changed, confirming a token
 
 ## Finding
 
-The defense only filters *invalid* tokens; it never checks *whose* token it is. The token is not bound to the session.
+The defense only filters *invalid* tokens: it never checks *whose* token it is. The token is not bound to the session.
 
 ## Impact
 
-Unlike Labs 01 to 03, this attack has an extra prerequisite: the attacker needs a valid token, therefore an account on the application, to mint one for themselves. This mirrors the XSS "Exploiting XSS to perform CSRF" lab from the opposite side: there the token *was* tied to the session, so the token had to be *stolen* from the victim via same-origin XSS; here, because it is *not* tied, stealing is unnecessary, owning an account is enough.
+Unlike Labs 01 to 03, this attack has an extra prerequisite: the attacker needs a valid token, therefore an account on the application, to mint one for themselves. This mirrors the XSS "Exploiting XSS to perform CSRF" lab from the opposite side: there the token *was* tied to the session, so the token had to be *stolen* from the victim via same-origin XSS. Here, because it is *not* tied, stealing is unnecessary, owning an account is enough.
 
 ## Lesson Learned
 
@@ -218,7 +218,7 @@ Final exploit:
 <img src="https://LAB/?search=a%0d%0aSet-Cookie:%20csrfKey=ATTACKER-CSRFKEY%3b%20SameSite=None" onerror="document.forms[0].submit();">
 ```
 
-The `SameSite=None` on the injected cookie was required so the planted cookie would travel on the cross-site POST, the first appearance of SameSite as an obstacle in the module. (Modern browsers normally require `Secure` alongside `SameSite=None`; it worked here because the context is HTTPS.)
+The `SameSite=None` on the injected cookie was required so the planted cookie would travel on the cross-site POST, the first appearance of SameSite as an obstacle in the module. (Modern browsers normally require `Secure` alongside `SameSite=None`, it worked here because the context is HTTPS.)
 
 ## Finding
 
@@ -230,7 +230,7 @@ A low-apparent-impact bug (reflection into `Set-Cookie`) becomes critical when c
 
 ## Lesson Learned
 
-Bind the token to the session, not to a secondary cookie, and treat response-header reflection as a real vulnerability. On the encoding side, two ideas transferred forward: CRLF must be percent-encoded (`%0d%0a`) because raw control characters cannot travel in a URL, they are decoded back to real bytes server-side at the point where the header is built; and `%0d%0a` (the real bytes) is not the same as `%5Cr%5Cn` (the literal text `\r\n`), a mistake that encodes the *name* of the byte instead of the byte.
+Bind the token to the session, not to a secondary cookie, and treat response-header reflection as a real vulnerability. On the encoding side, two ideas transferred forward: CRLF must be percent-encoded (`%0d%0a`) because raw control characters cannot travel in a URL, they are decoded back to real bytes server-side at the point where the header is built: and `%0d%0a` (the real bytes) is not the same as `%5Cr%5Cn` (the literal text `\r\n`), a mistake that encodes the *name* of the byte instead of the byte.
 
 ---
 
@@ -242,7 +242,7 @@ Change the victim's email. The application uses a pure double-submit cookie defe
 
 ## Methodology
 
-The server keeps no state; its only check is `body.csrf == cookie.csrf`. Unlike Lab 05, there is no valid token to obtain, the server has no registry, so I invent a value and use the same value on both sides. Using the same search-function cookie-injection gadget, I plant `csrf=fake` as a cookie and mirror `fake` in the form body:
+The server keeps no state, its only check is `body.csrf == cookie.csrf`. Unlike Lab 05, there is no valid token to obtain, the server has no registry, so I invent a value and use the same value on both sides. Using the same search-function cookie-injection gadget, I plant `csrf=fake` as a cookie and mirror `fake` in the form body:
 
 Cookie-setting request (search gadget):
 
@@ -315,9 +315,9 @@ Change the victim's email. The session cookie is `SameSite=Strict`.
 
 ## Methodology
 
-Strict blocks the cookie on *every* cross-site request, including top-level GET navigation, so the Lab 07 gap does not exist. The only opening: a request that **originates inside the site itself** is same-site, so the cookie travels. The technique is to find a **client-side redirect** within the target and make the victim navigate to the page that contains it; the final redirect originates from inside the site.
+Strict blocks the cookie on *every* cross-site request, including top-level GET navigation, so the Lab 07 gap does not exist. The only opening: a request that **originates inside the site itself** is same-site, so the cookie travels. The technique is to find a **client-side redirect** within the target and make the victim navigate to the page that contains it, the final redirect originates from inside the site.
 
-The distinction that matters: a server-side 302 redirect keeps the original (cross-site) origin context, so the Strict cookie does *not* travel; a client-side redirect (`window.location = ...`) is initiated by code running *on the target's page*, so it is same-site and the cookie *does* travel.
+The distinction that matters: a server-side 302 redirect keeps the original (cross-site) origin context, so the Strict cookie does *not* travel: a client-side redirect (`window.location = ...`) is initiated by code running *on the target's page*, so it is same-site and the cookie *does* travel.
 
 The gadget was a JavaScript function that redirects after a comment confirmation, building the destination by string concatenation from a URL parameter:
 
@@ -331,7 +331,7 @@ redirectOnConfirmation = (blogPath) => {
 }
 ```
 
-This was not a reflected input, it was JS *behaviour* (a `setTimeout` redirect), so it only surfaced by reading the client (view-source, DevTools Sources, the `.js` files), not by testing payloads in fields. The solution is **path traversal** in `postId`: it need not be a number; `../` makes the browser normalise the path and climb a directory. `/post/` + `../my-account/change-email?...` normalises to `/my-account/change-email?...`. Same primitive as filesystem path traversal, applied to a URL built by JS in the browser.
+This was not a reflected input, it was JS *behaviour* (a `setTimeout` redirect), so it only surfaced by reading the client (view-source, DevTools Sources, the `.js` files), not by testing payloads in fields. The solution is **path traversal** in `postId`: it need not be a number. `../` makes the browser normalise the path and climb a directory. `/post/` + `../my-account/change-email?...` normalises to `/my-account/change-email?...`. Same primitive as filesystem path traversal, applied to a URL built by JS in the browser.
 
 Exploit:
 
@@ -346,7 +346,7 @@ Here the change-email was reachable by GET (`submit=1` flag), so no method overr
 
 ## Finding
 
-Strict blocks cross-site but not same-site; a client-side redirect converts a cross-site attack into a same-site move inside the target. A parameter-order detail bit me when testing in a raw URL: an unencoded `&` is a parameter separator for the page's `searchParams`, so it cut `postId` short. In the form it is a non-issue because a GET form percent-encodes field values (`&`→`%26`, `?`→`%3F`), keeping the whole string inside `postId`.
+Strict blocks cross-site but not same-site. A client-side redirect converts a cross-site attack into a same-site move inside the target. A parameter-order detail bit me when testing in a raw URL: an unencoded `&` is a parameter separator for the page's `searchParams`, so it cut `postId` short. In the form it is a non-issue because a GET form percent-encodes field values (`&`→`%26`, `?`→`%3F`), keeping the whole string inside `postId`.
 
 ## Impact
 
@@ -366,7 +366,7 @@ The live-chat feature is vulnerable to cross-site WebSocket hijacking (CSWSH). L
 
 ## Methodology
 
-This chains two primitives (an XSS on a sibling domain + CSWSH) to defeat `SameSite=Strict`. CSWSH is covered in depth in my [WebSockets write-up](/write-ups/portswigger/websockets/); the new element here is the sibling-domain layer.
+This chains two primitives (an XSS on a sibling domain + CSWSH) to defeat `SameSite=Strict`. CSWSH is covered in depth in my [WebSockets write-up](/write-ups/portswigger/websockets/). The new element here is the sibling-domain layer.
 
 Because the cookie is Strict, a CSWSH launched directly from the exploit server (fully cross-site) would not carry the cookie, so the handshake would be unauthenticated. The fix is to run the CSWSH from a context that is **same-site** with the target so the Strict cookie travels. Recall `site` = scheme + eTLD+1 (the subdomain does not count), so a **sibling domain** (same eTLD+1, different subdomain) is same-site. If I can execute JS on that sibling via an XSS, the WebSocket handshake it opens to the target is same-site and the cookie rides along.
 
@@ -388,12 +388,12 @@ https://cms-LAB-ID.web-security-academy.net/login?username=%3Cscript%3Evar+ws=ne
 The hard part was **three nested layers of encoding**, each defeating one decode step:
 
 1. **Exploit-server HTML:** the payload's closing `</script>` would close the exploit page's own `<script>`, so the angle brackets are encoded as `%3C`/`%3E`.
-2. **Query string:** the `+` concatenation operator decodes to a space, so it must be `%2B` (the form-urlencoded duality: `+` = space, `%2B` = literal `+`); the JS spaces are represented as `+`.
+2. **Query string:** the `+` concatenation operator decodes to a space, so it must be `%2B` (the form-urlencoded duality: `+` = space, `%2B` = literal `+`). The JS spaces are represented as `+`.
 3. **Reflected HTML on the sibling:** the CMS decodes `%3C`/`%3E` back to `<script>` and executes it.
 
-I first tried opening the WebSocket directly from the exploit server; the upgrade was refused (Strict does not send the cookie cross-site), which made the point concrete: if it worked from the exploit server, the XSS would not be needed. The CSWSH *must* run on the same-site sibling. Reading the exfiltrated chat history gave carlos's credentials, which I used to log in.
+I first tried opening the WebSocket directly from the exploit server. The upgrade was refused (Strict does not send the cookie cross-site), which made the point concrete: if it worked from the exploit server, the XSS would not be needed. The CSWSH *must* run on the same-site sibling. Reading the exfiltrated chat history gave carlos's credentials, which I used to log in.
 
-(Note: I wrote `https://` in the `WebSocket` constructor and it worked because the modern constructor normalises `http`→`ws` / `https`→`wss`; the canonical scheme is `wss://`.)
+(Note: I wrote `https://` in the `WebSocket` constructor and it worked because the modern constructor normalises `http`→`ws` / `https`→`wss`, the canonical scheme is `wss://`.)
 
 ## Finding
 
@@ -413,7 +413,7 @@ SameSite protects against cross-*site*, and a sibling subdomain is not cross-sit
 
 ## Objective
 
-Change the victim's email. There is no CSRF token; the application validates the `Referer` header.
+Change the victim's email. There is no CSRF token, the application validates the `Referer` header.
 
 ## Methodology
 
@@ -451,7 +451,7 @@ Change the victim's email. The application validates that the `Referer` header c
 
 ## Methodology
 
-The validation is a loose "contains" check: the request is accepted if the Referer *contains* the lab domain anywhere. (The two loose-Referer vectors: "starts with", bypassed by putting the target domain as a subdomain of the attacker, `vulnerable.com.attacker.com`; and "contains", bypassed by putting the target domain in the attacker's query, `attacker.com/?vulnerable.com`. This lab is the "contains" case.)
+The validation is a loose "contains" check: the request is accepted if the Referer *contains* the lab domain anywhere. (The two loose-Referer vectors: "starts with", bypassed by putting the target domain as a subdomain of the attacker, `vulnerable.com.attacker.com`, and "contains", bypassed by putting the target domain in the attacker's query, `attacker.com/?vulnerable.com`. This lab is the "contains" case.)
 
 A trap I fell into: the legitimate request carries the Referer *with* its query string (`?id=wiener`), which looked like "the browser does not truncate the query". But that request is **same-origin** (`Sec-Fetch-Site: same-origin`). The default policy `strict-origin-when-cross-origin` sends the full URL on same-origin requests but only the origin (no path, no query) on **cross-site** ones. My attack is cross-site, so the victim's Referer query *would* be truncated, functioning in Burp (where I edit the header by hand) but failing when delivered.
 
@@ -482,7 +482,7 @@ Referrer-Policy: unsafe-url
 
 A `view exploit`-versus-`deliver` pitfall: putting the lab domain in the exploit's File path (`/exploit?LAB`) works in "view exploit" (I access the URL with the query in the bar) but fails on "deliver to victim" (the exploit server treats `?` as a separator and serves the file at the base path, so the bot arrives without the query). `pushState` solves it by rewriting the URL on the client, independent of how the victim arrives. Note the two spellings: the policy header is `Referrer-Policy` (two R's, correct), the origin header is `Referer` (one R, a 1996 HTTP typo), getting the spelling wrong breaks it.
 
-On `history.pushState(state, title, url)`: the first two arguments (`""`, `""`) are positional placeholders, `state` is unused here and `title` is a legacy argument browsers ignore; only `url` matters. It rewrites the URL and history entry without reloading or issuing a request.
+On `history.pushState(state, title, url)`: the first two arguments (`""`, `""`) are positional placeholders, `state` is unused here and `title` is a legacy argument browsers ignore, only `url` matters. It rewrites the URL and history entry without reloading or issuing a request.
 
 ## Impact
 
@@ -504,7 +504,7 @@ The first is **conditional or partial validation**. The token block, the Referer
 
 The second is **chaining**. The hardest labs are not solved by attacking the CSRF defense head-on but by combining CSRF with a second weakness: HTTP response-header injection to plant a cookie (Labs 05, 06), or a sibling-domain XSS to obtain a same-site execution context (Lab 09). A low-severity bug in isolation becomes critical as a link in a chain.
 
-A third, quieter theme is **the browser's own model**: SameSite operates at the level of *site* (eTLD+1), not origin; Lax trusts GET as "safe"; Referrer policies truncate cross-site. Every SameSite and Referer bypass is an exploitation of exactly one of these built-in rules.
+A third, quieter theme is **the browser's own model**: SameSite operates at the level of *site* (eTLD+1), not origin. Lax trusts GET as "safe", Referrer policies truncate cross-site. Every SameSite and Referer bypass is an exploitation of exactly one of these built-in rules.
 
 ## Testing Methodology
 
@@ -517,14 +517,14 @@ My general workflow for CSRF testing:
 5. Under Strict, look for a same-site execution context: a client-side redirect, or an XSS on a sibling domain.
 6. For Referer defenses, test removing the header and test placing the target domain in the attacker URL (as subdomain or as query), and remember cross-site truncation.
 7. Look for cookie-setting gadgets (input reflected into `Set-Cookie`) when a defense depends on a cookie the attacker must control.
-8. Always test the final PoC with "deliver to victim", not just "view exploit"; same-origin behaviour can mask a cross-site failure.
+8. Always test the final PoC with "deliver to victim", not just "view exploit", same-origin behaviour can mask a cross-site failure.
 
 ## Remediation Notes
 
 - Use a per-session, unpredictable CSRF token, validated on every method and required (reject when absent). Bind it to the session, not to a secondary cookie.
 - Prefer `SameSite=Strict` or `Lax` for session cookies, and do not treat SameSite as a complete defense on its own, it is defeated by same-site execution contexts (sibling XSS, client-side redirects).
 - Do not offer HTTP method override on state-changing endpoints.
-- Validate the Referer (or better, the `Origin` header) by parsing and comparing the origin exactly; reject a missing header rather than skipping the check.
+- Validate the Referer (or better, the `Origin` header) by parsing and comparing the origin exactly: reject a missing header rather than skipping the check.
 - Treat reflection into response headers (`Set-Cookie`) and client-side redirects built from user input as real vulnerabilities, they are CSRF chain links.
 - Remember that the security of a site extends to all its subdomains: an XSS on a sibling is an XSS on the whole site for SameSite purposes.
 
@@ -532,6 +532,6 @@ My general workflow for CSRF testing:
 
 # Final Reflection
 
-The module is a tour of the three CSRF defenses and, more usefully, of how each one fails. The token labs teach conditional validation; the SameSite labs teach the browser's site/origin model and the gap between "safe method" convention and real effect; the Referer labs teach fail-open validation and the unreliability of the header itself.
+The module is a tour of the three CSRF defenses and, more usefully, of how each one fails. The token labs teach conditional validation, the SameSite labs teach the browser's site/origin model and the gap between "safe method" convention and real effect. The Referer labs teach fail-open validation and the unreliability of the header itself.
 
 The most transferable insight is that a correctly *present* defense is not a correctly *enforced* one. Over and over, the vulnerability was not the absence of a control but a door where the control did not run, and the attack was simply choosing that door. The second insight is chaining: the two hardest labs (the cookie-injection chain in Lab 05 and the sibling-XSS-plus-CSWSH chain in Lab 09) were solved not by defeating the anti-CSRF logic directly but by using a separate, lesser bug to satisfy its precondition. In a real engagement, that is where impact comes from, not from a single flaw, but from the composition of several.
