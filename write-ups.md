@@ -20,3 +20,4 @@ Technical notes and write-ups from cybersecurity labs.
 - [CSWSH - Cross Site WebSocket Hijacking](/write-ups/portswigger/websockets)
 - [CSRF - Cross Site Request Forgery](/write-ups/portswigger/csrf)
 - [CORS - Cross Origin Resource Sharing](/write-ups/portswigger/cors)
+- [File-upload](/write-ups/portswigger/file-upload)
